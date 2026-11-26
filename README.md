@@ -22,6 +22,18 @@ Los usuarios de ejemplo (`ana_gamer`, `dani_rpg`, `lucia`, `pablo_speed`) tienen
 
 Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos).
 
+## Añadir juegos, portadas y usuarios de prueba
+
+Todo sale de `prisma/seed.ts`:
+
+- **Juegos:** añade una línea a `GAMES`. Los géneros tienen que estar en `GENRES`; desarrolladoras y publishers se crean solos.
+- **Portadas:** pon `cover: "/covers/nombre.jpg"` en el juego y guarda la imagen en `public/covers/`, o usa una URL `https://...`. Sin portada se dibuja una con el título.
+- **Usuarios:** añade una línea a `USERS` (email `usuario@example.com` y contraseña `password123`). Foto opcional con `avatarUrl: "/avatars/nombre.jpg"` e imagen en `public/avatars/`.
+
+Después ejecuta `npm run db:seed`. **Ojo:** borra la base de datos y la vuelve a llenar, así que se pierde lo creado desde la web. Las fichas, notas, reseñas, favoritos y seguidores de prueba se generan al azar.
+
+Para un cambio puntual sin tocar el seed: `npm run db:studio` abre la base de datos en el navegador.
+
 ## Modelo de datos
 
 | Tabla | Qué guarda |

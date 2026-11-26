@@ -11,7 +11,10 @@ const slugify = (s: string) =>
 
 const GENRES = ["Acción", "Aventura", "RPG", "Plataformas", "Estrategia", "Shooter", "Indie", "Mundo abierto", "Soulslike", "Roguelike"];
 
-const GAMES: { title: string; year: number; dev: string; pub: string; genres: string[]; description: string }[] = [
+// Para añadir un juego, copia una línea y cambia los datos.
+// `cover` (opcional) es la portada: una URL https://... o una imagen guardada en
+// public/covers/ (por ejemplo "/covers/hades.jpg"). Los géneros tienen que estar en GENRES.
+const GAMES: { title: string; year: number; dev: string; pub: string; genres: string[]; description: string; cover?: string }[] = [
   { title: "Elden Ring", year: 2022, dev: "FromSoftware", pub: "Bandai Namco", genres: ["RPG", "Mundo abierto", "Soulslike"], description: "Un RPG de acción en un mundo abierto enorme, con combates exigentes y mucha libertad para explorar." },
   { title: "Hollow Knight", year: 2017, dev: "Team Cherry", pub: "Team Cherry", genres: ["Plataformas", "Indie", "Aventura"], description: "Metroidvania dibujado a mano en un reino de insectos en ruinas." },
   { title: "Hades", year: 2020, dev: "Supergiant Games", pub: "Supergiant Games", genres: ["Roguelike", "Acción", "Indie"], description: "Roguelike de acción: escapa del inframundo una y otra vez mientras conoces a sus dioses." },
@@ -24,7 +27,11 @@ const GAMES: { title: string; year: number; dev: string; pub: string; genres: st
   { title: "Civilization VI", year: 2016, dev: "Firaxis Games", pub: "2K", genres: ["Estrategia"], description: "Construye un imperio que resista el paso del tiempo, turno a turno." },
 ];
 
-const USERS = [
+// Para añadir un usuario de prueba, copia una línea. El email se genera solo
+// (usuario@example.com) y todos tienen la contraseña "password123".
+// Cada usuario recibe al azar estados, notas, reseñas, favoritos y seguidores.
+// `avatarUrl` (opcional) es la foto de perfil: URL https://... o imagen en public/avatars/.
+const USERS: { username: string; firstName: string; lastName: string; birthDate: string; avatarUrl?: string }[] = [
   { username: "ana_gamer", firstName: "Ana", lastName: "García López", birthDate: "1995-04-12" },
   { username: "dani_rpg", firstName: "Daniel", lastName: "Martín Ruiz", birthDate: "1990-09-30" },
   { username: "lucia", firstName: "Lucía", lastName: "Fernández", birthDate: "2001-01-20" },
@@ -37,6 +44,13 @@ const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
 
 async function main() {
+  // Comprobamos los datos antes de borrar nada.
+  for (const g of GAMES) {
+    for (const name of g.genres) {
+      if (!GENRES.includes(name)) throw new Error(`El género "${name}" de ${g.title} no está en GENRES`);
+    }
+  }
+
   await prisma.$transaction([
     prisma.reviewLike.deleteMany(), prisma.review.deleteMany(), prisma.favorite.deleteMany(),
     prisma.userGame.deleteMany(), prisma.follow.deleteMany(), prisma.session.deleteMany(),
@@ -61,6 +75,7 @@ async function main() {
           title: g.title,
           slug: slugify(g.title),
           description: g.description,
+          coverUrl: g.cover ?? null,
           releaseDate: new Date(`${g.year}-01-01`),
           developerId: await company(g.dev),
           publisherId: await company(g.pub),
