@@ -1,27 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { computeGameStats, type Entry } from "./game-stats";
+import { buildGameStats, type GameAggregates } from "./game-stats";
 
-const e = (status: Entry["status"], extra: Partial<Entry> = {}): Entry => ({
-  status, rating: null, hoursToComplete: null, platinum: false, ...extra,
+const agg = (a: Partial<GameAggregates> = {}): GameAggregates => ({
+  players: 0, backlog: 0, completed: 0, abandoned: 0, platinum: 0,
+  ratingAvg: null, ratingCount: 0, hoursAvg: null, ...a,
 });
 
-describe("computeGameStats", () => {
+describe("buildGameStats", () => {
   it("devuelve valores vacíos sin actividad", () => {
-    expect(computeGameStats([])).toEqual({
+    expect(buildGameStats(agg())).toEqual({
       ratingAvg: null, ratingCount: 0, avgCompletionHours: null, playerCount: 0,
       completionRate: null, abandonRate: null, platinumRate: null, backlogCount: 0,
     });
   });
 
-  it("no cuenta los pendientes como jugadores en los porcentajes", () => {
-    const s = computeGameStats([
-      e("COMPLETED", { rating: 10, hoursToComplete: 40, platinum: true }),
-      e("COMPLETED", { rating: 8, hoursToComplete: 60 }),
-      e("ABANDONED", { rating: 3 }),
-      e("PLAYING"),
-      e("BACKLOG"),
-      e("BACKLOG"),
-    ]);
+  it("calcula los porcentajes sobre quienes lo han empezado", () => {
+    const s = buildGameStats(agg({ players: 4, backlog: 2, completed: 2, abandoned: 1, platinum: 1, ratingAvg: 7, ratingCount: 3, hoursAvg: 50 }));
     expect(s.playerCount).toBe(4);
     expect(s.backlogCount).toBe(2);
     expect(s.completionRate).toBe(50);
@@ -29,17 +23,12 @@ describe("computeGameStats", () => {
     expect(s.platinumRate).toBe(25);
     expect(s.avgCompletionHours).toBe(50);
     expect(s.ratingAvg).toBe(7);
-    expect(s.ratingCount).toBe(3);
   });
 
-  it("ignora las horas de quien no lo ha terminado y redondea a un decimal", () => {
-    const s = computeGameStats([
-      e("COMPLETED", { hoursToComplete: 10 }),
-      e("COMPLETED", { hoursToComplete: 11 }),
-      e("COMPLETED", { hoursToComplete: 11 }),
-      e("ABANDONED", { hoursToComplete: 500 }),
-    ]);
+  it("redondea a un decimal", () => {
+    const s = buildGameStats(agg({ players: 3, completed: 1, ratingAvg: 6.6666, hoursAvg: 10.6666 }));
+    expect(s.completionRate).toBe(33.3);
+    expect(s.ratingAvg).toBe(6.7);
     expect(s.avgCompletionHours).toBe(10.7);
-    expect(s.completionRate).toBe(75);
   });
 });

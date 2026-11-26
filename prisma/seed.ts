@@ -1,13 +1,24 @@
 // Datos de ejemplo para desarrollo: `npm run db:seed`
 // Todos los usuarios de ejemplo tienen la contraseña "password123".
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { PrismaClient, type PlayStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { recalculateGameStats } from "../src/lib/game-stats";
+import { slugify } from "../src/lib/slug";
 
 const prisma = new PrismaClient();
 
-const slugify = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+/** Las rutas /covers/... y /avatars/... solo se usan si la imagen existe en public/. */
+function imageUrl(url: string | undefined, label: string) {
+  if (!url) return null;
+  if (/^https?:\/\//.test(url)) return url;
+  if (!existsSync(path.join(process.cwd(), "public", url))) {
+    console.warn(`  Aviso: no encuentro public${url} (${label}); se queda sin imagen.`);
+    return null;
+  }
+  return encodeURI(url); // por si el nombre tiene espacios
+}
 
 const GENRES = ["Acción", "Aventura", "RPG", "Plataformas", "Estrategia", "Shooter", "Indie", "Mundo abierto", "Soulslike", "Roguelike"];
 
@@ -15,16 +26,16 @@ const GENRES = ["Acción", "Aventura", "RPG", "Plataformas", "Estrategia", "Shoo
 // `cover` (opcional) es la portada: una URL https://... o una imagen guardada en
 // public/covers/ (por ejemplo "/covers/hades.jpg"). Los géneros tienen que estar en GENRES.
 const GAMES: { title: string; year: number; dev: string; pub: string; genres: string[]; description: string; cover?: string }[] = [
-  { title: "Elden Ring", year: 2022, dev: "FromSoftware", pub: "Bandai Namco", genres: ["RPG", "Mundo abierto", "Soulslike"], description: "Un RPG de acción en un mundo abierto enorme, con combates exigentes y mucha libertad para explorar." },
-  { title: "Hollow Knight", year: 2017, dev: "Team Cherry", pub: "Team Cherry", genres: ["Plataformas", "Indie", "Aventura"], description: "Metroidvania dibujado a mano en un reino de insectos en ruinas." },
-  { title: "Hades", year: 2020, dev: "Supergiant Games", pub: "Supergiant Games", genres: ["Roguelike", "Acción", "Indie"], description: "Roguelike de acción: escapa del inframundo una y otra vez mientras conoces a sus dioses." },
-  { title: "The Witcher 3: Wild Hunt", year: 2015, dev: "CD Projekt Red", pub: "CD Projekt", genres: ["RPG", "Mundo abierto"], description: "Geralt de Rivia busca a su hija adoptiva en un continente en guerra." },
-  { title: "Celeste", year: 2018, dev: "Maddy Makes Games", pub: "Maddy Makes Games", genres: ["Plataformas", "Indie"], description: "Plataformas de precisión sobre escalar una montaña y lidiar con la ansiedad." },
-  { title: "Baldur's Gate 3", year: 2023, dev: "Larian Studios", pub: "Larian Studios", genres: ["RPG", "Estrategia"], description: "RPG por turnos basado en Dragones y Mazmorras, con decisiones que cambian la historia." },
-  { title: "Sekiro: Shadows Die Twice", year: 2019, dev: "FromSoftware", pub: "Activision", genres: ["Acción", "Soulslike"], description: "Un shinobi en el Japón feudal, con un sistema de combate basado en desviar golpes." },
-  { title: "Stardew Valley", year: 2016, dev: "ConcernedApe", pub: "ConcernedApe", genres: ["Indie"], description: "Hereda una granja, cultiva, pesca y hazte parte del pueblo." },
-  { title: "Doom Eternal", year: 2020, dev: "id Software", pub: "Bethesda Softworks", genres: ["Shooter", "Acción"], description: "Shooter frenético en primera persona contra hordas demoníacas." },
-  { title: "Civilization VI", year: 2016, dev: "Firaxis Games", pub: "2K", genres: ["Estrategia"], description: "Construye un imperio que resista el paso del tiempo, turno a turno." },
+  { title: "Elden Ring", year: 2022, dev: "FromSoftware", pub: "Bandai Namco", genres: ["RPG", "Mundo abierto", "Soulslike"], cover: "/covers/elden_ring.jpeg", description: "Un RPG de acción en un mundo abierto enorme, con combates exigentes y mucha libertad para explorar." },
+  { title: "Hollow Knight", year: 2017, dev: "Team Cherry", pub: "Team Cherry", genres: ["Plataformas", "Indie", "Aventura"], cover: "/covers/hollow knight.jpeg", description: "Metroidvania dibujado a mano en un reino de insectos en ruinas." },
+  { title: "Hades", year: 2020, dev: "Supergiant Games", pub: "Supergiant Games", genres: ["Roguelike", "Acción", "Indie"], cover: "/covers/hades.jpg", description: "Roguelike de acción: escapa del inframundo una y otra vez mientras conoces a sus dioses." },
+  { title: "The Witcher 3: Wild Hunt", year: 2015, dev: "CD Projekt Red", pub: "CD Projekt", genres: ["RPG", "Mundo abierto"], cover: "/covers/witcher 3.jpg", description: "Geralt de Rivia busca a su hija adoptiva en un continente en guerra." },
+  { title: "Celeste", year: 2018, dev: "Maddy Makes Games", pub: "Maddy Makes Games", genres: ["Plataformas", "Indie"], cover: "/covers/celeste.jpeg", description: "Plataformas de precisión sobre escalar una montaña y lidiar con la ansiedad." },
+  { title: "Baldur's Gate 3", year: 2023, dev: "Larian Studios", pub: "Larian Studios", genres: ["RPG", "Estrategia"], cover: "/covers/baldurs gate3.jpg", description: "RPG por turnos basado en Dragones y Mazmorras, con decisiones que cambian la historia." },
+  { title: "Sekiro: Shadows Die Twice", year: 2019, dev: "FromSoftware", pub: "Activision", genres: ["Acción", "Soulslike"], cover: "/covers/sekiro.jpeg", description: "Un shinobi en el Japón feudal, con un sistema de combate basado en desviar golpes." },
+  { title: "Stardew Valley", year: 2016, dev: "ConcernedApe", pub: "ConcernedApe", genres: ["Indie"], cover: "/covers/stardew valley.jpeg", description: "Hereda una granja, cultiva, pesca y hazte parte del pueblo." },
+  { title: "Doom Eternal", year: 2020, dev: "id Software", pub: "Bethesda Softworks", genres: ["Shooter", "Acción"], cover: "/covers/doom eternal.jpeg", description: "Shooter frenético en primera persona contra hordas demoníacas." },
+  { title: "Civilization VI", year: 2016, dev: "Firaxis Games", pub: "2K", genres: ["Estrategia"], cover: "/covers/CivilizationVI.jpeg", description: "Construye un imperio que resista el paso del tiempo, turno a turno." },
 ];
 
 // Para añadir un usuario de prueba, copia una línea. El email se genera solo
@@ -75,7 +86,7 @@ async function main() {
           title: g.title,
           slug: slugify(g.title),
           description: g.description,
-          coverUrl: g.cover ?? null,
+          coverUrl: imageUrl(g.cover, g.title),
           releaseDate: new Date(`${g.year}-01-01`),
           developerId: await company(g.dev),
           publisherId: await company(g.pub),
@@ -90,7 +101,13 @@ async function main() {
   for (const u of USERS) {
     users.push(
       await prisma.user.create({
-        data: { ...u, birthDate: new Date(u.birthDate), email: `${u.username}@example.com`, passwordHash },
+        data: {
+          ...u,
+          avatarUrl: imageUrl(u.avatarUrl, u.username),
+          birthDate: new Date(u.birthDate),
+          email: `${u.username}@example.com`,
+          passwordHash,
+        },
       }),
     );
   }
@@ -143,7 +160,22 @@ async function main() {
   }
 
   for (const game of games) await recalculateGameStats(game.id, prisma);
+
+  // Administrador de desarrollo. Cambia la contraseña si despliegas la app en algún sitio.
+  await prisma.user.create({
+    data: {
+      username: "admin",
+      email: "admin@example.com",
+      firstName: "Admin",
+      lastName: "GameCritic",
+      birthDate: new Date("1990-01-01"),
+      role: "ADMIN",
+      passwordHash: await bcrypt.hash("admin1234", 10),
+    },
+  });
+
   console.log(`Seed listo: ${games.length} juegos, ${users.length} usuarios, ${reviews.length} reseñas.`);
+  console.log(`Administrador: usuario "admin", contraseña "admin1234".`);
 }
 
 main().finally(() => prisma.$disconnect());

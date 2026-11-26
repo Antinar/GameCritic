@@ -4,23 +4,48 @@ Web tipo Letterboxd para videojuegos: puntúa, reseña, guarda tus pendientes y 
 
 ## Stack
 
-- **Next.js 15** (App Router, TypeScript): páginas y API en el mismo proyecto.
-- **Prisma 6** como ORM. **SQLite** en desarrollo (no hay que instalar nada); para producción se cambia el `provider` a `postgresql` en `prisma/schema.prisma` y se ajusta `DATABASE_URL`.
+- **Next.js 15** (App Router, TypeScript): páginas, API y panel de administración en el mismo proyecto.
+- **PostgreSQL 16** con **Prisma 6** como ORM.
 - **bcryptjs** para hashear contraseñas y sesiones guardadas en base de datos con cookie `httpOnly`.
 - **zod** para validar lo que llega a la API. **vitest** para tests.
 
 ## Arrancar en local
 
+### 1. Base de datos PostgreSQL (solo la primera vez)
+
+En Ubuntu/Debian:
+
+```bash
+sudo apt install postgresql
+sudo -u postgres psql -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
+sudo -u postgres createdb -O gamecritic gamecritic
+```
+
+O, si tienes Docker: `docker compose up -d`.
+
+### 2. La app
+
 ```bash
 npm install
 cp .env.example .env
-npx prisma migrate dev   # crea la base de datos y carga los datos de ejemplo
+npx prisma migrate dev   # crea las tablas y carga los datos de ejemplo
 npm run dev              # http://localhost:3000
 ```
 
-Los usuarios de ejemplo (`ana_gamer`, `dani_rpg`, `lucia`, `pablo_speed`) tienen la contraseña `password123`. Para volver a dejar los datos de ejemplo como al principio: `npm run db:seed`.
+Usuarios de ejemplo: `ana_gamer`, `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
 
-Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos).
+Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos), `npm run db:seed` (volver a los datos de ejemplo).
+
+## Panel de administración
+
+En `/admin` (aparece el botón **Admin** arriba si tu usuario es administrador):
+
+- **Juegos:** buscar, añadir, editar y borrar. La portada se sube desde el formulario (JPG, PNG o WebP, máx. 5 MB) o se indica con una URL. Las desarrolladoras y publishers se crean solas al escribirlas.
+- **Géneros:** añadir, renombrar y borrar.
+- **Compañías:** renombrar y borrar las que no tienen juegos.
+- **Usuarios:** buscar, hacer o quitar administrador y borrar cuentas (se recalculan las estadísticas de los juegos afectados).
+
+Para hacer administrador a un usuario desde la terminal: `npm run make-admin -- nombre_usuario` (con `--quitar` al final se lo quita).
 
 ## Añadir juegos, portadas y usuarios de prueba
 
@@ -75,8 +100,17 @@ Se recalculan cada vez que un usuario cambia su ficha (`src/lib/game-stats.ts`) 
 | `POST / DELETE /api/users/:username/follow` | seguir / dejar de seguir |
 | `PATCH /api/me` · `POST /api/me/avatar` | editar perfil · subir foto (JPG/PNG/WebP, máx. 2 MB) |
 
+## Preparado para crecer
+
+- **PostgreSQL** con índices para cada consulta frecuente: perfiles, reseñas por juego (recientes y populares), seguidores, ordenaciones del catálogo.
+- **Búsqueda** de juegos y usuarios con índices trigram (`pg_trgm`): buscar "eld" encuentra "Elden Ring" sin recorrer la tabla entera.
+- **Estadísticas de los juegos** calculadas dentro de PostgreSQL con una sola consulta agregada, y guardadas en la tabla `Game` para que mostrar un juego no cueste nada.
+- **Contadores desnormalizados** (likes por reseña, favoritos por juego) y **paginación** en todos los listados.
+- **Imágenes** detrás de `src/lib/storage.ts`: hoy en disco, mañana en S3/R2/Cloudinary cambiando solo ese fichero.
+
+Cuando haya mucho tráfico, los siguientes pasos serían: un pooler de conexiones (PgBouncer) delante de PostgreSQL, guardar las imágenes en almacenamiento de objetos con CDN, caché (Redis) para las páginas más vistas y mover el recálculo de estadísticas a una cola de trabajos.
+
 ## Pendiente para más adelante
 
-- Guardar las fotos de perfil en un almacenamiento externo (S3, Cloudinary…) en vez de en disco.
-- Panel para añadir juegos (ahora se cargan con el seed) o importar desde una API como IGDB/RAWG.
+- Importar juegos desde una API como IGDB/RAWG.
 - Feed de actividad de la gente a la que sigues, comentarios en reseñas, listas personalizadas.

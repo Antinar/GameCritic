@@ -102,3 +102,34 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
   .cover-lg { width: 160px; }
   .game-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
 }
+
+/* ─── Administración ─── */
+.btn-danger { background: #c0392b; color: #fff; }
+.notice { background: #1f3a2a; color: #9be3b4; padding: 8px 12px; border-radius: 6px; }
+.admin { display: grid; grid-template-columns: 180px 1fr; gap: 28px; margin-top: 24px; }
+.admin-nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; align-self: start; }
+.admin-nav a { padding: 6px 10px; border-radius: 6px; }
+.admin-nav a:hover { background: var(--surface); }
+.admin-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.admin-body { min-width: 0; }
+.admin-body h1 { margin-top: 0; }
+.admin-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-filter { margin: 12px 0; align-items: center; }
+.admin-body .table { display: block; overflow-x: auto; }
+.thumb { width: 44px; }
+.thumb .cover { width: 36px; font-size: 0; padding: 0; }
+.inline-edit { display: flex; gap: 6px; }
+.inline-edit input { min-width: 0; }
+.pagination { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
+.game-form-cols { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
+.game-form-cover { display: flex; flex-direction: column; gap: 12px; }
+.game-form-fields { display: flex; flex-direction: column; gap: 12px; }
+.genre-picker { border: 1px solid var(--surface-2); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 12px; }
+.genre-picker legend { color: var(--muted); font-size: .9rem; padding: 0 4px; }
+.danger-zone { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--surface-2); }
+@media (max-width: 700px) {
+  .admin { grid-template-columns: 1fr; }
+  .admin-nav { flex-direction: row; flex-wrap: wrap; position: static; }
+  .game-form-cols { grid-template-columns: 1fr; }
+  .game-form-cover .cover { max-width: 160px; }
+}

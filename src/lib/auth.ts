@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "./db";
 
 export const SESSION_COOKIE = "gc_session";
@@ -36,7 +37,7 @@ export async function getCurrentUser() {
   const session = await prisma.session.findUnique({
     where: { id },
     include: {
-      user: { select: { id: true, username: true, firstName: true, lastName: true, avatarUrl: true } },
+      user: { select: { id: true, username: true, firstName: true, lastName: true, avatarUrl: true, role: true } },
     },
   });
   if (!session || session.expiresAt < new Date()) return null;
@@ -44,3 +45,11 @@ export async function getCurrentUser() {
 }
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+
+/** Para páginas y acciones de administración: si no eres admin, fuera. */
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role !== "ADMIN") notFound(); // no revelamos que existe el panel
+  return user;
+}

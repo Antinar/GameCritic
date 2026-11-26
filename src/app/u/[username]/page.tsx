@@ -23,7 +23,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
           <p className="muted">{p.firstName} {p.lastName} · {p.age} años</p>
           {p.bio && <p>{p.bio}</p>}
           <p className="counts">
-            <b>{p.played.length}</b> jugados · <b>{p._count.reviews}</b> reseñas · <b>{p._count.followers}</b> seguidores · <b>{p._count.following}</b> siguiendo
+            <b>{p.playedCount}</b> jugados · <b>{p.backlogCount}</b> pendientes · <b>{p._count.reviews}</b> reseñas · <b>{p._count.followers}</b> seguidores · <b>{p._count.following}</b> siguiendo
           </p>
           {p.isMe ? <AvatarUpload /> : viewer && <FollowButton username={p.username} following={p.isFollowing} />}
         </div>

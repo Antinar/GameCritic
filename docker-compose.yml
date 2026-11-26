@@ -1,0 +1,17 @@
+# Base de datos PostgreSQL para desarrollo (alternativa a instalarla con apt).
+#   docker compose up -d
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gamecritic
+      POSTGRES_PASSWORD: gamecritic
+      POSTGRES_DB: gamecritic
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

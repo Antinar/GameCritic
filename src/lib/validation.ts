@@ -56,3 +56,34 @@ export const reviewSchema = z.object({
   body: z.string().trim().min(1, "Escribe algo").max(5000),
   spoilers: z.boolean().optional(),
 });
+
+// ─── Administración ─────────────────────────────────────────────────────────
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null)
+    .nullable()
+    .optional();
+
+export const gameSchema = z.object({
+  title: z.string().trim().min(1, "Obligatorio").max(150),
+  description: z.string().trim().min(1, "Obligatorio").max(10000),
+  releaseDate: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? new Date(v) : null))
+    .refine((d) => d === null || !Number.isNaN(d.getTime()), "Fecha no válida"),
+  developer: optionalText(120),
+  publisher: optionalText(120),
+  genreIds: z.array(z.string()).max(20),
+  coverUrl: optionalText(500).refine(
+    (v) => v == null || /^https:\/\//.test(v) || v.startsWith("/"),
+    "Tiene que ser una URL https://... o una ruta como /covers/juego.jpg",
+  ),
+});
+
+export const nameSchema = z.string().trim().min(1, "Obligatorio").max(120);

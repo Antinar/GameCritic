@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import { ageFrom } from "./age";
 
 const PAGE_SIZE = 24;
+const PROFILE_LIST = 48; // elementos por lista en el perfil
 
 // Campos públicos de un usuario (nunca el hash ni el email).
 export const publicUser = { id: true, username: true, firstName: true, lastName: true, avatarUrl: true } as const;
@@ -35,9 +36,9 @@ export async function searchGames(opts: { q?: string; genre?: string; sort?: Gam
       q
         ? {
             OR: [
-              { title: { contains: q } },
-              { developer: { name: { contains: q } } },
-              { publisher: { name: { contains: q } } },
+              { title: { contains: q, mode: "insensitive" } },
+              { developer: { name: { contains: q, mode: "insensitive" } } },
+              { publisher: { name: { contains: q, mode: "insensitive" } } },
             ],
           }
         : {},
@@ -106,22 +107,29 @@ export async function getGameReviews(gameId: string, viewerId?: string, sort: "p
   }));
 }
 
-/** Búsqueda de usuarios por nombre de usuario, nombre o apellidos. */
-export async function searchUsers(q: string, take = 20) {
-  const term = q.trim();
-  if (!term) return [];
-  return prisma.user.findMany({
+/**
+ * Búsqueda de usuarios por nombre de usuario, nombre o apellidos.
+ * Las búsquedas por fragmento usan los índices trigram de PostgreSQL.
+ * Primero los que empiezan por el texto buscado y luego el resto.
+ */
+export async function searchUsers(q: string, take = 20, page = 1) {
+  const term = q.trim().slice(0, 50);
+  if (term.length < 2) return [];
+  const users = await prisma.user.findMany({
     where: {
       OR: [
-        { username: { contains: term.toLowerCase() } },
-        { firstName: { contains: term } },
-        { lastName: { contains: term } },
+        { username: { contains: term, mode: "insensitive" } },
+        { firstName: { contains: term, mode: "insensitive" } },
+        { lastName: { contains: term, mode: "insensitive" } },
       ],
     },
     select: { ...publicUser, _count: { select: { followers: true } } },
-    orderBy: { followers: { _count: "desc" } },
+    orderBy: { username: "asc" },
+    skip: (Math.max(1, page) - 1) * take,
     take,
   });
+  const t = term.toLowerCase();
+  return users.sort((a, b) => Number(b.username.startsWith(t)) - Number(a.username.startsWith(t)));
 }
 
 export async function getProfile(username: string, viewerId?: string) {
@@ -133,11 +141,7 @@ export async function getProfile(username: string, viewerId?: string) {
       birthDate: true,
       createdAt: true,
       _count: { select: { followers: true, following: true, reviews: true } },
-      favorites: { orderBy: { createdAt: "asc" }, select: { game: { select: gameCard } } },
-      library: {
-        orderBy: { updatedAt: "desc" },
-        select: { status: true, rating: true, platinum: true, hoursToComplete: true, game: { select: gameCard } },
-      },
+      favorites: { orderBy: { createdAt: "asc" }, take: PROFILE_LIST, select: { game: { select: gameCard } } },
       reviews: {
         orderBy: { createdAt: "desc" },
         take: 10,
@@ -147,21 +151,39 @@ export async function getProfile(username: string, viewerId?: string) {
   });
   if (!user) return null;
 
-  const isFollowing =
+  // Cada lista va paginada por su índice (userId, status, updatedAt): un perfil con
+  // miles de juegos no carga todos de golpe.
+  const entrySelect = { status: true, rating: true, platinum: true, hoursToComplete: true, game: { select: gameCard } } as const;
+  const [backlog, played, playedCount, backlogCount, follow] = await Promise.all([
+    prisma.userGame.findMany({
+      where: { userId: user.id, status: "BACKLOG" },
+      orderBy: { updatedAt: "desc" },
+      take: PROFILE_LIST,
+      select: { game: { select: gameCard } },
+    }),
+    prisma.userGame.findMany({
+      where: { userId: user.id, status: { not: "BACKLOG" } },
+      orderBy: { updatedAt: "desc" },
+      take: PROFILE_LIST,
+      select: entrySelect,
+    }),
+    prisma.userGame.count({ where: { userId: user.id, status: { not: "BACKLOG" } } }),
+    prisma.userGame.count({ where: { userId: user.id, status: "BACKLOG" } }),
     viewerId && viewerId !== user.id
-      ? !!(await prisma.follow.findUnique({
-          where: { followerId_followingId: { followerId: viewerId, followingId: user.id } },
-        }))
-      : false;
+      ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: user.id } } })
+      : null,
+  ]);
 
-  const { birthDate, library, favorites, ...rest } = user;
+  const { birthDate, favorites, ...rest } = user;
   return {
     ...rest,
     age: ageFrom(birthDate),
     favorites: favorites.map((f) => f.game),
-    backlog: library.filter((e) => e.status === "BACKLOG").map((e) => e.game),
-    played: library.filter((e) => e.status !== "BACKLOG"),
+    backlog: backlog.map((e) => e.game),
+    backlogCount,
+    played,
+    playedCount,
     isMe: viewerId === user.id,
-    isFollowing,
+    isFollowing: !!follow,
   };
 }

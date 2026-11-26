@@ -26,6 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav className="nav">
               {user ? (
                 <>
+                  {user.role === "ADMIN" && <Link href="/admin" className="btn btn-ghost">Admin</Link>}
                   <Link href={`/u/${user.username}`} className="nav-user">
                     <Avatar user={user} size={28} />
                     <span>{user.username}</span>
