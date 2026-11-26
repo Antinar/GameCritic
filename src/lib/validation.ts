@@ -1,10 +1,12 @@
 import { z } from "zod";
 
 // Mensajes por defecto en español.
-z.setErrorMap((issue, ctx) => {
-  if (issue.code === "invalid_type" && issue.received === "undefined") return { message: "Obligatorio" };
-  if (issue.code === "invalid_date") return { message: "Fecha no válida" };
-  return { message: ctx.defaultError };
+z.config({
+  customError: (issue) => {
+    if (issue.code === "invalid_type" && issue.input === undefined) return "Obligatorio";
+    if (issue.code === "invalid_type" && issue.expected === "date") return "Fecha no válida";
+    return undefined; // mensaje por defecto de zod
+  },
 });
 
 export const registerSchema = z.object({
@@ -19,7 +21,7 @@ export const registerSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9_]{3,20}$/, "3–20 caracteres: letras, números o _"),
-  email: z.string().trim().toLowerCase().email("Email no válido"),
+  email: z.string().trim().toLowerCase().pipe(z.email("Email no válido")),
   password: z.string().min(8, "Mínimo 8 caracteres").max(72),
 });
 
@@ -42,11 +44,11 @@ export const libraryEntrySchema = z
     platinum: z.boolean().optional(),
   })
   .refine((v) => v.status === "COMPLETED" || v.hoursToComplete == null, {
-    message: "Las horas solo se indican si lo has terminado",
+    error: "Las horas solo se indican si lo has terminado",
     path: ["hoursToComplete"],
   })
   .refine((v) => v.status !== "BACKLOG" || !v.platinum, {
-    message: "No puedes tener el platino de un juego pendiente",
+    error: "No puedes tener el platino de un juego pendiente",
     path: ["platinum"],
   });
 

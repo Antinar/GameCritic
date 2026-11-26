@@ -14,10 +14,11 @@ Web tipo Letterboxd para videojuegos: puntúa, reseña, guarda tus pendientes y 
 ```bash
 npm install
 cp .env.example .env
-npx prisma migrate dev   # crea la base de datos
-npm run db:seed          # datos de ejemplo (usuarios con contraseña "password123")
+npx prisma migrate dev   # crea la base de datos y carga los datos de ejemplo
 npm run dev              # http://localhost:3000
 ```
+
+Los usuarios de ejemplo (`ana_gamer`, `dani_rpg`, `lucia`, `pablo_speed`) tienen la contraseña `password123`. Para volver a dejar los datos de ejemplo como al principio: `npm run db:seed`.
 
 Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos).
 

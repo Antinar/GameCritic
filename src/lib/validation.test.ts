@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { libraryEntrySchema, registerSchema } from "./validation";
 import { ageFrom } from "./age";
 
@@ -8,6 +9,14 @@ describe("registerSchema", () => {
     const r = registerSchema.parse(ok);
     expect(r.username).toBe("ana_g");
     expect(r.email).toBe("ana@x.com");
+  });
+  it("da los errores en español", () => {
+    const r = registerSchema.safeParse({ firstName: "Ana", birthDate: "no", email: "mal" });
+    expect(r.success).toBe(false);
+    const fields = z.flattenError(r.error!).fieldErrors;
+    expect(fields.lastName).toEqual(["Obligatorio"]);
+    expect(fields.birthDate).toEqual(["Fecha no válida"]);
+    expect(fields.email).toEqual(["Email no válido"]);
   });
   it("rechaza contraseñas cortas y usuarios con caracteres raros", () => {
     expect(registerSchema.safeParse({ ...ok, password: "123" }).success).toBe(false);
