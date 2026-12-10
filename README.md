@@ -11,56 +11,63 @@ Web tipo Letterboxd para videojuegos: puntúa, reseña, guarda tus pendientes y 
 
 ## Arrancar en local
 
-Funciona igual en **Linux** y **Windows**. Necesitas **Node.js 22** o superior, **PostgreSQL 16** o superior (o Docker) y **git**.
+Funciona igual en **Linux** y **Windows**. Solo necesitas **Node.js 22** o superior y **git**: PostgreSQL lo descarga npm, no hace falta instalarlo.
 
-### 1. Instalar lo necesario (solo la primera vez)
+### 1. Instalar Node.js y git (solo la primera vez)
 
-**Linux (Ubuntu/Debian):** Node.js 22 desde [nodejs.org](https://nodejs.org) o con [nvm](https://github.com/nvm-sh/nvm), y además:
+- **Linux (Ubuntu/Debian):** `sudo apt install git` y Node.js 22 desde [nodejs.org](https://nodejs.org) o con [nvm](https://github.com/nvm-sh/nvm).
+- **Windows (PowerShell):** `winget install -e --id OpenJS.NodeJS.LTS` y `winget install -e --id Git.Git`. Después cierra y vuelve a abrir PowerShell.
 
-```bash
-sudo apt install git postgresql
-```
-
-**Windows:** en PowerShell:
-
-```powershell
-winget install -e --id OpenJS.NodeJS.LTS
-winget install -e --id Git.Git
-```
-
-Para PostgreSQL usa el instalador oficial de [postgresql.org/download/windows](https://www.postgresql.org/download/windows/) (versión 16 o superior). Durante la instalación te pide una contraseña para el usuario `postgres`: apúntala, se usa en el paso 2. Deja el puerto 5432. Al acabar, cierra y vuelve a abrir PowerShell para que reconozca `node`, `npm` y `git`.
-
-**Con Docker (Linux o Windows):** en vez de instalar PostgreSQL, `docker compose up -d` dentro del proyecto crea la base de datos ya lista, y te puedes saltar el paso 2.
-
-### 2. Crear la base de datos (solo la primera vez)
-
-**Linux:**
-
-```bash
-sudo -u postgres psql -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
-sudo -u postgres createdb -O gamecritic gamecritic
-```
-
-**Windows** (PowerShell; cambia `17` por tu versión de PostgreSQL y escribe la contraseña de `postgres` cuando la pida):
-
-```powershell
-$psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
-& $psql -U postgres -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
-& $psql -U postgres -c "CREATE DATABASE gamecritic OWNER gamecritic;"
-```
-
-### 3. Descargar y arrancar la app
+### 2. Descargar el proyecto y preparar la base de datos (solo la primera vez)
 
 ```bash
 git clone https://github.com/Antinar/GameCritic.git
 cd GameCritic
 npm install
 cp .env.example .env     # en Windows (PowerShell): Copy-Item .env.example .env
-npx prisma migrate dev   # crea las tablas y carga los datos de ejemplo
-npm run dev              # http://localhost:3000
 ```
 
-El único dato que hace falta en `.env` es `DATABASE_URL`. El de `.env.example` ya apunta a la base de datos creada arriba (usuario y contraseña `gamecritic`), así que no hay que tocar nada. Si usas otro usuario, contraseña o puerto, cámbialo ahí. El `.env` no se sube a git.
+Abre **dos terminales** en la carpeta del proyecto:
+
+```bash
+# Terminal 1: arranca PostgreSQL y déjala abierta
+npm run db:local
+```
+
+```bash
+# Terminal 2: crea las tablas y carga los datos de prueba
+npx prisma migrate dev
+npm run db:seed
+```
+
+### 3. Cada día
+
+```bash
+npm run db:local   # terminal 1 (Ctrl+C para pararlo)
+npm run dev        # terminal 2, abre http://localhost:3000
+```
+
+`npm run db:local` es un PostgreSQL 17 de verdad (paquete [embedded-postgres](https://github.com/leinelissen/embedded-postgres)), con los datos guardados en la carpeta `.pgdata/` del proyecto, que no se sube a git. Usa el usuario, la contraseña y el puerto de `DATABASE_URL`. Si ya tienes otro PostgreSQL en el puerto 5432, para ese o cambia el puerto en `.env`.
+
+El único dato que hace falta en `.env` es `DATABASE_URL`, y el de `.env.example` ya vale (usuario y contraseña `gamecritic`, puerto 5432). El `.env` no se sube a git.
+
+### Alternativas: PostgreSQL instalado o Docker
+
+Si prefieres un PostgreSQL normal en lugar de `npm run db:local`, crea el usuario y la base de datos una vez y sigue con `npx prisma migrate dev` y `npm run db:seed`:
+
+- **Linux:**
+  ```bash
+  sudo apt install postgresql
+  sudo -u postgres psql -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
+  sudo -u postgres createdb -O gamecritic gamecritic
+  ```
+- **Windows:** instálalo con el [instalador oficial](https://www.postgresql.org/download/windows/) (apunta la contraseña de `postgres`) y en PowerShell, cambiando `17` por tu versión:
+  ```powershell
+  $psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
+  & $psql -U postgres -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
+  & $psql -U postgres -c "CREATE DATABASE gamecritic OWNER gamecritic;"
+  ```
+- **Docker (los dos):** `docker compose up -d`.
 
 Usuarios de ejemplo: `ana_gamer`, `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
 
@@ -72,7 +79,7 @@ Cada uno tiene su propia base de datos local; lo que se comparte por git es el e
 
 - **Al bajar cambios** (`git pull`): ejecuta `npm install` si cambió `package.json` y `npx prisma migrate dev` si hay migraciones nuevas. Así tu base de datos queda igual que la del otro.
 - **Si cambias el esquema:** edita `prisma/schema.prisma` y ejecuta `npx prisma migrate dev --name que_has_cambiado`. Sube la carpeta nueva de `prisma/migrations/` junto con el esquema. No uses `npm run db:push` para cambios que vayas a compartir, porque no crea migración.
-- **Si algo se lía** con la base de datos local: `npm run db:reset` la borra, aplica todas las migraciones y vuelve a cargar los datos de ejemplo.
+- **Si algo se lía** con la base de datos local (con `npm run db:local` puedes además borrar la carpeta `.pgdata/` y empezar de cero): `npm run db:reset` la borra, aplica todas las migraciones y vuelve a cargar los datos de ejemplo.
 - **Lo que no se comparte:** el `.env`, las imágenes subidas desde la web (`uploads/`) y los datos creados a mano. Lo que queráis tener los dos va en `prisma/seed.ts` (y sus imágenes en `public/covers/` o `public/avatars/`).
 
 ## Panel de administración
