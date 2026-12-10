@@ -133,3 +133,29 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
   .game-form-cols { grid-template-columns: 1fr; }
   .game-form-cover .cover { max-width: 160px; }
 }
+
+/* ─── TRUE GAMER ─── */
+:root { --gold: #f2c14e; --gold-2: #ffdf7e; --gold-dark: #b8860b; }
+.true-gamer { display: inline-flex; flex-direction: column; line-height: 1.15; }
+.tg-name {
+  margin: 0;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, var(--gold-dark));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 12px rgba(242, 193, 78, .25);
+  font-weight: 700;
+}
+.tg-badge { font-size: .62rem; font-weight: 800; letter-spacing: .14em; color: var(--gold); }
+h1.tg-name + .tg-badge { font-size: .8rem; }
+.review-tg { border-left: 3px solid var(--gold); padding-left: 12px; background: linear-gradient(90deg, rgba(242, 193, 78, .07), transparent 60%); }
+.btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #2a1e00; }
+.btn-gold-ghost { background: transparent; border: 1px solid var(--gold); color: var(--gold); font-size: .8rem; letter-spacing: .08em; }
+.btn-gold-ghost:hover { background: rgba(242, 193, 78, .12); color: var(--gold); }
+.tg-page { max-width: 620px; }
+.tg-page h1 { font-size: 2.2rem; letter-spacing: .06em; }
+.tg-perks { padding-left: 36px; }
+.tg-perks li { margin: 6px 0; }
+.tg-preview { display: flex; align-items: center; gap: 10px; }
+.tg-ok { border: 1px solid var(--gold); }
+.tg-warn { border: 1px dashed var(--gold); }
+.tg-pay { max-width: 420px; }
+.user-row-name { display: inline-flex; align-items: center; gap: 8px; }

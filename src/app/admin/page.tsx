@@ -2,17 +2,19 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 
 export default async function AdminHome() {
-  const [users, games, reviews, noCover] = await Promise.all([
+  const [users, games, reviews, noCover, trueGamers] = await Promise.all([
     prisma.user.count(),
     prisma.game.count(),
     prisma.review.count(),
     prisma.game.count({ where: { coverUrl: null } }),
+    prisma.user.count({ where: { trueGamer: true } }),
   ]);
   const cards = [
     ["Usuarios", users, "/admin/users"],
     ["Juegos", games, "/admin/games"],
     ["Reseñas", reviews, null],
     ["Juegos sin portada", noCover, "/admin/games?nocover=1"],
+    ["TRUE GAMER", trueGamers, "/admin/users?tg=1"],
   ] as const;
   return (
     <>

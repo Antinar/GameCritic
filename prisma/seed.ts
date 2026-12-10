@@ -42,8 +42,9 @@ const GAMES: { title: string; year: number; dev: string; pub: string; genres: st
 // (usuario@example.com) y todos tienen la contraseña "password123".
 // Cada usuario recibe al azar estados, notas, reseñas, favoritos y seguidores.
 // `avatarUrl` (opcional) es la foto de perfil: URL https://... o imagen en public/avatars/.
-const USERS: { username: string; firstName: string; lastName: string; birthDate: string; avatarUrl?: string }[] = [
-  { username: "ana_gamer", firstName: "Ana", lastName: "García López", birthDate: "1995-04-12" },
+// `trueGamer: true` le da la suscripción TRUE GAMER (sin pago, como si la regalara un admin).
+const USERS: { username: string; firstName: string; lastName: string; birthDate: string; avatarUrl?: string; trueGamer?: boolean }[] = [
+  { username: "ana_gamer", firstName: "Ana", lastName: "García López", birthDate: "1995-04-12", trueGamer: true },
   { username: "dani_rpg", firstName: "Daniel", lastName: "Martín Ruiz", birthDate: "1990-09-30" },
   { username: "lucia", firstName: "Lucía", lastName: "Fernández", birthDate: "2001-01-20" },
   { username: "pablo_speed", firstName: "Pablo", lastName: "Sánchez", birthDate: "1998-07-05" },
@@ -105,6 +106,7 @@ async function main() {
           ...u,
           avatarUrl: imageUrl(u.avatarUrl, u.username),
           birthDate: new Date(u.birthDate),
+          trueGamerSince: u.trueGamer ? new Date() : null,
           email: `${u.username}@example.com`,
           passwordHash,
         },
@@ -176,6 +178,7 @@ async function main() {
 
   console.log(`Seed listo: ${games.length} juegos, ${users.length} usuarios, ${reviews.length} reseñas.`);
   console.log(`Administrador: usuario "admin", contraseña "admin1234".`);
+  console.log(`TRUE GAMER de ejemplo: ${USERS.filter((u) => u.trueGamer).map((u) => u.username).join(", ") || "ninguno"}.`);
 }
 
 main().finally(() => prisma.$disconnect());

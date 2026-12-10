@@ -6,7 +6,7 @@ const PAGE_SIZE = 24;
 const PROFILE_LIST = 48; // elementos por lista en el perfil
 
 // Campos públicos de un usuario (nunca el hash ni el email).
-export const publicUser = { id: true, username: true, firstName: true, lastName: true, avatarUrl: true } as const;
+export const publicUser = { id: true, username: true, firstName: true, lastName: true, avatarUrl: true, trueGamer: true } as const;
 
 export const gameCard = {
   id: true,
@@ -84,10 +84,14 @@ export async function getGameDetail(slug: string, viewerId?: string) {
   };
 }
 
+/** Reseñas de un juego. Las de los TRUE GAMER van siempre primero. */
 export async function getGameReviews(gameId: string, viewerId?: string, sort: "popular" | "recent" = "popular") {
   const reviews = await prisma.review.findMany({
     where: { gameId },
-    orderBy: sort === "recent" ? [{ createdAt: "desc" }] : [{ likeCount: "desc" }, { createdAt: "desc" }],
+    orderBy: [
+      { user: { trueGamer: "desc" } },
+      ...(sort === "recent" ? [{ createdAt: "desc" as const }] : [{ likeCount: "desc" as const }, { createdAt: "desc" as const }]),
+    ],
     take: 50,
     include: {
       user: { select: publicUser },
@@ -129,7 +133,8 @@ export async function searchUsers(q: string, take = 20, page = 1) {
     take,
   });
   const t = term.toLowerCase();
-  return users.sort((a, b) => Number(b.username.startsWith(t)) - Number(a.username.startsWith(t)));
+  const score = (u: (typeof users)[number]) => Number(u.username.startsWith(t)) * 2 + Number(u.trueGamer);
+  return users.sort((a, b) => score(b) - score(a));
 }
 
 export async function getProfile(username: string, viewerId?: string) {

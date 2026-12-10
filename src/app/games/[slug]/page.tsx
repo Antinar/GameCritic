@@ -7,6 +7,7 @@ import { Cover } from "@/components/Cover";
 import { GameActions } from "@/components/GameActions";
 import { LikeButton } from "@/components/LikeButton";
 import { ReviewForm } from "@/components/ReviewForm";
+import { UserName } from "@/components/UserName";
 
 const fmtPct = (n: number | null) => (n == null ? "—" : `${n.toLocaleString("es-ES")} %`);
 
@@ -66,10 +67,10 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       {reviews.length === 0 && <p className="muted">Nadie lo ha reseñado todavía.</p>}
       <ul className="reviews">
         {reviews.map((r) => (
-          <li key={r.id} className="review">
+          <li key={r.id} className={`review${r.user.trueGamer ? " review-tg" : ""}`}>
             <Link href={`/u/${r.user.username}`} className="review-author">
               <Avatar user={r.user} size={36} />
-              <b>{r.user.username}</b>
+              <UserName user={r.user} />
               {r.rating != null && <span className="rating">★ {r.rating / 2}</span>}
             </Link>
             {r.spoilers ? (

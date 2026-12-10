@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recalculateGameStats } from "@/lib/game-stats";
 import { slugify } from "@/lib/slug";
+import { activateTrueGamer, deactivateTrueGamer } from "@/lib/true-gamer";
 import { deleteImage, saveImage, UploadError } from "@/lib/storage";
 import { gameSchema, nameSchema } from "@/lib/validation";
 
@@ -159,6 +160,16 @@ export async function setUserRole(fd: FormData) {
   if (!id || id === me.id || (role !== "ADMIN" && role !== "USER")) return; // no te quites el admin a ti mismo
   await prisma.user.update({ where: { id }, data: { role } }).catch(() => null);
   revalidatePath("/admin/users");
+}
+
+/** Regala (on=1) o quita (on=0) la suscripción TRUE GAMER. */
+export async function setTrueGamer(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  if (!id) return;
+  if (str(fd, "on") === "1") await activateTrueGamer(id);
+  else await deactivateTrueGamer(id);
+  revalidatePath("/", "layout");
 }
 
 /** Borra un usuario y recalcula lo que dependía de él (estadísticas y likes). */
