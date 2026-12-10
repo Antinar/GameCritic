@@ -22,6 +22,12 @@ describe("registerSchema", () => {
     expect(registerSchema.safeParse({ ...ok, password: "123" }).success).toBe(false);
     expect(registerSchema.safeParse({ ...ok, username: "ana garcía" }).success).toBe(false);
   });
+  it("exige al menos 14 años", () => {
+    const d = new Date();
+    const ymd = (years: number) => `${d.getFullYear() - years}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    expect(registerSchema.safeParse({ ...ok, birthDate: ymd(13) }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...ok, birthDate: ymd(15) }).success).toBe(true);
+  });
 });
 
 describe("libraryEntrySchema", () => {

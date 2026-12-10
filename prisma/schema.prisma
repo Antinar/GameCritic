@@ -51,6 +51,7 @@ model User {
   reviewLikes ReviewLike[]
   followers   Follow[]     @relation("following") // quienes me siguen
   following   Follow[]     @relation("follower") // a quienes sigo
+  pageViews   PageView[]
 
   // Búsqueda de usuarios por fragmentos de texto (ILIKE '%...%') sin recorrer la tabla.
   @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
@@ -223,4 +224,29 @@ model ReviewLike {
 
   @@id([userId, reviewId])
   @@index([reviewId])
+}
+
+// ─── Analíticas ──────────────────────────────────────────────────────────────
+
+// Una visita a una página. Solo se guarda si el visitante ha aceptado las cookies de
+// analítica (ver src/lib/consent.ts). No se guarda la IP ni el user agent completo.
+// Se borran solas a los 13 meses (src/lib/analytics.ts, RETENTION_DAYS).
+model PageView {
+  id        String   @id @default(cuid())
+  visitorId String   @db.VarChar(36) // id aleatorio de la cookie gc_vid
+  userId    String? // si tenía la sesión iniciada; se pone a null al borrar la cuenta
+  path      String   @db.VarChar(300)
+  query     String?  @db.VarChar(100) // texto buscado, solo en /search
+  referrer  String?  @db.VarChar(200) // dominio de la web de la que viene (si es externa)
+  device    String   @db.VarChar(10) // desktop | mobile | tablet
+  browser   String   @db.VarChar(20)
+  os        String   @db.VarChar(20)
+  language  String?  @db.VarChar(5)
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@index([userId])
 }

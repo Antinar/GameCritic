@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ageFrom } from "./age";
+import { SITE } from "./site";
 
 // Mensajes por defecto en español.
 z.config({
@@ -15,7 +17,8 @@ export const registerSchema = z.object({
   birthDate: z.coerce
     .date()
     .refine((d) => d < new Date(), "La fecha debe ser pasada")
-    .refine((d) => d.getFullYear() > 1900, "Fecha no válida"),
+    .refine((d) => d.getFullYear() > 1900, "Fecha no válida")
+    .refine((d) => ageFrom(d) >= SITE.minAge, `Tienes que tener al menos ${SITE.minAge} años`),
   username: z
     .string()
     .trim()

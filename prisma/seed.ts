@@ -2,7 +2,7 @@
 // Todos los usuarios de ejemplo tienen la contraseña "password123".
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { PrismaClient, type PlayStatus } from "@prisma/client";
+import { PrismaClient, type PlayStatus, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { recalculateGameStats } from "../src/lib/game-stats";
 import { slugify } from "../src/lib/slug";
@@ -64,7 +64,7 @@ async function main() {
   }
 
   await prisma.$transaction([
-    prisma.reviewLike.deleteMany(), prisma.review.deleteMany(), prisma.favorite.deleteMany(),
+    prisma.pageView.deleteMany(), prisma.reviewLike.deleteMany(), prisma.review.deleteMany(), prisma.favorite.deleteMany(),
     prisma.userGame.deleteMany(), prisma.follow.deleteMany(), prisma.session.deleteMany(),
     prisma.user.deleteMany(), prisma.gameGenre.deleteMany(), prisma.game.deleteMany(),
     prisma.genre.deleteMany(), prisma.company.deleteMany(),
@@ -175,6 +175,38 @@ async function main() {
       passwordHash: await bcrypt.hash("admin1234", 10),
     },
   });
+
+  // Visitas de ejemplo de los últimos 30 días para que /admin/analytics tenga datos.
+  // (En la web real solo se guardan si el visitante acepta las cookies de analítica.)
+  const paths = ["/", "/", "/", "/search", "/true-gamer", "/info", ...games.map((g) => `/games/${g.slug}`), ...users.map((u) => `/u/${u.username}`)];
+  const searches = ["zelda", "elden", "rpg", "mario", "souls", "indie"];
+  const referrers = [null, null, null, "google.com", "twitter.com", "reddit.com", "duckduckgo.com"];
+  const devices = [
+    ["desktop", "Chrome", "Windows"], ["desktop", "Firefox", "Linux"], ["desktop", "Safari", "macOS"],
+    ["mobile", "Chrome", "Android"], ["mobile", "Safari", "iOS"], ["tablet", "Safari", "iOS"],
+  ];
+  const views: Prisma.PageViewCreateManyInput[] = [];
+  for (let v = 0; v < 160; v++) {
+    const visitorId = `seed-${v}`;
+    const [device, browser, os] = pick(devices);
+    const user = rand() < 0.3 ? pick(users) : null;
+    const referrer = pick(referrers);
+    const visits = 1 + Math.floor(rand() * 4);
+    for (let i = 0; i < visits; i++) {
+      const start = Date.now() - Math.floor(rand() * 30 * 86400000);
+      const pages = 1 + Math.floor(rand() * 6);
+      for (let j = 0; j < pages; j++) {
+        const page = pick(paths);
+        views.push({
+          visitorId, userId: user?.id ?? null, path: page, device, browser, os, language: pick(["es", "es", "es", "en"]),
+          query: page === "/search" ? pick(searches) : null,
+          referrer: j === 0 ? referrer : null,
+          createdAt: new Date(start + j * 45000),
+        });
+      }
+    }
+  }
+  await prisma.pageView.createMany({ data: views });
 
   console.log(`Seed listo: ${games.length} juegos, ${users.length} usuarios, ${reviews.length} reseñas.`);
   console.log(`Administrador: usuario "admin", contraseña "admin1234".`);

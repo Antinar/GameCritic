@@ -70,7 +70,7 @@ Si prefieres un PostgreSQL normal en lugar de `npm run db:local`, crea el usuari
 
 Usuarios de ejemplo: `ana_gamer` (suscrita a TRUE GAMER), `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
 
-Si ya tenías la base de datos de antes, al bajar este cambio ejecuta `npm install` y `npx prisma migrate dev` (hay una migración nueva para TRUE GAMER).
+Si ya tenías la base de datos de antes, al bajar los cambios ejecuta `npm install` y `npx prisma migrate dev` (hay migraciones nuevas para TRUE GAMER y para las analíticas). `npm run db:seed` carga también 30 días de visitas de ejemplo para ver las analíticas.
 
 Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos), `npm run db:seed` (volver a los datos de ejemplo).
 
@@ -130,9 +130,27 @@ En `/admin` (aparece el botón **Admin** arriba si tu usuario es administrador):
 - **Géneros:** añadir, renombrar y borrar.
 - **Compañías:** renombrar y borrar las que no tienen juegos.
 - **Usuarios:** buscar, hacer o quitar administrador, regalar o quitar TRUE GAMER (filtro *Solo TRUE GAMER*) y borrar cuentas (se recalculan las estadísticas de los juegos afectados). Quitar TRUE GAMER aquí a alguien que paga con Stripe no cancela su cobro: eso lo hace él desde `/true-gamer` o tú desde el panel de Stripe.
-- **Resumen:** incluye cuántos usuarios son TRUE GAMER.
+- **Resumen:** incluye cuántos usuarios son TRUE GAMER y las páginas vistas de los últimos 7 días.
+- **Analíticas:** ver la sección siguiente.
 
 Para hacer administrador a un usuario desde la terminal: `npm run make-admin -- nombre_usuario` (con `--quitar` al final se lo quita).
+
+## Analíticas y cookies
+
+Analíticas propias, guardadas en nuestra base de datos (tabla `PageView`), sin Google Analytics ni ninguna cuenta externa:
+
+- **Aviso de cookies** abajo en la primera visita, con *Aceptar*, *Rechazar* y *Configurar* (rechazar es igual de fácil que aceptar, como pide la AEPD). Hasta que no se acepta no se crea la cookie de analítica ni se guarda nada. La elección se cambia cuando se quiera desde **Configurar cookies** en el pie de página; si se retira el consentimiento, se borran las visitas de ese navegador.
+- **Qué se guarda de cada página vista:** un id aleatorio de navegador (cookie `gc_vid`, 13 meses), la ruta, lo buscado en `/search`, el dominio de la web de procedencia, tipo de dispositivo, navegador, sistema operativo, idioma y el usuario si tiene la sesión iniciada. **No** se guarda la IP ni el user agent completo. No se cuentan bots, `/admin` ni `/api`.
+- **Panel:** `/admin/analytics` con páginas vistas, visitantes únicos, visitas, páginas por visita, gráfica por día y lo más visto (páginas, búsquedas, webs de procedencia, dispositivo, navegador, sistema e idioma) en 7 días, 30 días, 90 días o 1 año.
+- **Caducidad:** las visitas de más de 13 meses se borran solas al abrir el panel de analíticas.
+
+Código: `src/lib/consent.ts` (cookies y consentimiento), `src/lib/analytics.ts` (qué se guarda), `src/components/CookieConsent.tsx` (aviso y contador), `src/app/api/analytics/route.ts` y `src/app/admin/analytics/page.tsx`.
+
+## Información y textos legales
+
+En `/info` (enlaces en el pie de página): **Sobre nosotros**, **Preguntas frecuentes**, **Política de privacidad**, **Política de cookies** y **Aviso legal y condiciones de uso**, escritos para cumplir el RGPD, la LOPDGDD y la LSSI. El registro exige tener al menos 14 años y enlaza a las condiciones y la política de privacidad.
+
+**Antes de publicar la web de verdad**, pon el nombre del responsable, NIF, dirección y email de contacto reales en `src/lib/site.ts` (ahora tiene datos de ejemplo) y revisa los textos con alguien que sepa de protección de datos.
 
 ## Añadir juegos, portadas y usuarios de prueba
 
@@ -159,6 +177,7 @@ Para un cambio puntual sin tocar el seed: `npm run db:studio` abre la base de da
 | `Review` / `ReviewLike` | reseñas (una por usuario y juego) y sus likes |
 | `Follow` | quién sigue a quién |
 | `Session` | sesiones iniciadas |
+| `PageView` | páginas vistas por quienes aceptan las cookies de analítica (ver *Analíticas y cookies*) |
 
 ### Campos autocalculados del juego
 
@@ -186,6 +205,7 @@ Se recalculan cada vez que un usuario cambia su ficha (`src/lib/game-stats.ts`) 
 | `GET /api/users?q=` · `GET /api/users/:username` | buscar usuarios · perfil (favoritos, pendientes, jugados, reseñas) |
 | `POST / DELETE /api/users/:username/follow` | seguir / dejar de seguir |
 | `PATCH /api/me` · `POST /api/me/avatar` | editar perfil · subir foto (JPG/PNG/WebP, máx. 2 MB) |
+| `POST / DELETE /api/analytics` | registrar una página vista (solo con consentimiento) · borrar las visitas de este navegador al retirar el consentimiento |
 | `POST /api/stripe/webhook` | avisos de Stripe (pagos, renovaciones, cancelaciones); comprueba la firma con `STRIPE_WEBHOOK_SECRET` |
 
 ## Preparado para crecer

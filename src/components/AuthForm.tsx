@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "./api";
@@ -37,6 +38,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <label>Usuario<input name="username" required pattern="[A-Za-z0-9_]{3,20}" /></label>
           <label>Email<input name="email" type="email" required /></label>
           <label>Contraseña<input name="password" type="password" minLength={8} required /></label>
+          <p className="muted small" style={{ margin: 0 }}>
+            Al crear la cuenta aceptas las <Link href="/info/aviso-legal">condiciones de uso</Link> y confirmas que has leído
+            la <Link href="/info/privacidad">política de privacidad</Link>. Tienes que tener al menos 14 años.
+          </p>
         </>
       ) : (
         <>
