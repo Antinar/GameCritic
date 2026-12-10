@@ -11,30 +11,51 @@ Web tipo Letterboxd para videojuegos: puntúa, reseña, guarda tus pendientes y 
 
 ## Arrancar en local
 
-Necesitas **Node.js 22** o superior, **PostgreSQL 16** o superior (o Docker) y git.
+Funciona igual en **Linux** y **Windows**. Necesitas **Node.js 22** o superior, **PostgreSQL 16** o superior (o Docker) y **git**.
+
+### 1. Instalar lo necesario (solo la primera vez)
+
+**Linux (Ubuntu/Debian):** Node.js 22 desde [nodejs.org](https://nodejs.org) o con [nvm](https://github.com/nvm-sh/nvm), y además:
 
 ```bash
-git clone https://github.com/Antinar/GameCritic.git
-cd GameCritic
+sudo apt install git postgresql
 ```
 
-### 1. Base de datos PostgreSQL (solo la primera vez)
+**Windows:** en PowerShell:
 
-En Ubuntu/Debian:
+```powershell
+winget install -e --id OpenJS.NodeJS.LTS
+winget install -e --id Git.Git
+```
+
+Para PostgreSQL usa el instalador oficial de [postgresql.org/download/windows](https://www.postgresql.org/download/windows/) (versión 16 o superior). Durante la instalación te pide una contraseña para el usuario `postgres`: apúntala, se usa en el paso 2. Deja el puerto 5432. Al acabar, cierra y vuelve a abrir PowerShell para que reconozca `node`, `npm` y `git`.
+
+**Con Docker (Linux o Windows):** en vez de instalar PostgreSQL, `docker compose up -d` dentro del proyecto crea la base de datos ya lista, y te puedes saltar el paso 2.
+
+### 2. Crear la base de datos (solo la primera vez)
+
+**Linux:**
 
 ```bash
-sudo apt install postgresql
 sudo -u postgres psql -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
 sudo -u postgres createdb -O gamecritic gamecritic
 ```
 
-O, si tienes Docker: `docker compose up -d`.
+**Windows** (PowerShell; cambia `17` por tu versión de PostgreSQL y escribe la contraseña de `postgres` cuando la pida):
 
-### 2. La app
+```powershell
+$psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
+& $psql -U postgres -c "CREATE USER gamecritic WITH PASSWORD 'gamecritic' CREATEDB;"
+& $psql -U postgres -c "CREATE DATABASE gamecritic OWNER gamecritic;"
+```
+
+### 3. Descargar y arrancar la app
 
 ```bash
+git clone https://github.com/Antinar/GameCritic.git
+cd GameCritic
 npm install
-cp .env.example .env
+cp .env.example .env     # en Windows (PowerShell): Copy-Item .env.example .env
 npx prisma migrate dev   # crea las tablas y carga los datos de ejemplo
 npm run dev              # http://localhost:3000
 ```
