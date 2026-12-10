@@ -11,6 +11,13 @@ Web tipo Letterboxd para videojuegos: puntúa, reseña, guarda tus pendientes y 
 
 ## Arrancar en local
 
+Necesitas **Node.js 22** o superior, **PostgreSQL 16** o superior (o Docker) y git.
+
+```bash
+git clone https://github.com/Antinar/GameCritic.git
+cd GameCritic
+```
+
 ### 1. Base de datos PostgreSQL (solo la primera vez)
 
 En Ubuntu/Debian:
@@ -32,9 +39,20 @@ npx prisma migrate dev   # crea las tablas y carga los datos de ejemplo
 npm run dev              # http://localhost:3000
 ```
 
+El único dato que hace falta en `.env` es `DATABASE_URL`. El de `.env.example` ya apunta a la base de datos creada arriba (usuario y contraseña `gamecritic`), así que no hay que tocar nada. Si usas otro usuario, contraseña o puerto, cámbialo ahí. El `.env` no se sube a git.
+
 Usuarios de ejemplo: `ana_gamer`, `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
 
 Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos), `npm run db:seed` (volver a los datos de ejemplo).
+
+## Trabajar en equipo
+
+Cada uno tiene su propia base de datos local; lo que se comparte por git es el esquema (`prisma/schema.prisma`), las migraciones (`prisma/migrations/`) y los datos de ejemplo (`prisma/seed.ts`).
+
+- **Al bajar cambios** (`git pull`): ejecuta `npm install` si cambió `package.json` y `npx prisma migrate dev` si hay migraciones nuevas. Así tu base de datos queda igual que la del otro.
+- **Si cambias el esquema:** edita `prisma/schema.prisma` y ejecuta `npx prisma migrate dev --name que_has_cambiado`. Sube la carpeta nueva de `prisma/migrations/` junto con el esquema. No uses `npm run db:push` para cambios que vayas a compartir, porque no crea migración.
+- **Si algo se lía** con la base de datos local: `npm run db:reset` la borra, aplica todas las migraciones y vuelve a cargar los datos de ejemplo.
+- **Lo que no se comparte:** el `.env`, las imágenes subidas desde la web (`uploads/`) y los datos creados a mano. Lo que queráis tener los dos va en `prisma/seed.ts` (y sus imágenes en `public/covers/` o `public/avatars/`).
 
 ## Panel de administración
 
