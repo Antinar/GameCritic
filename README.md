@@ -24,7 +24,6 @@ Funciona igual en **Linux** y **Windows**. Solo necesitas **Node.js 22** o super
 git clone https://github.com/Antinar/GameCritic.git
 cd GameCritic
 npm install
-cp .env.example .env     # en Windows (PowerShell): Copy-Item .env.example .env
 ```
 
 Abre **dos terminales** en la carpeta del proyecto:
@@ -49,7 +48,7 @@ npm run dev        # terminal 2, abre http://localhost:3000
 
 `npm run db:local` es un PostgreSQL 17 de verdad (paquete [embedded-postgres](https://github.com/leinelissen/embedded-postgres)), con los datos guardados en la carpeta `.pgdata/` del proyecto, que no se sube a git. Usa el usuario, la contraseña y el puerto de `DATABASE_URL`. Si ya tienes otro PostgreSQL en el puerto 5432, para ese o cambia el puerto en `.env`.
 
-El único dato que hace falta en `.env` es `DATABASE_URL`, y el de `.env.example` ya vale (usuario y contraseña `gamecritic`, puerto 5432). El `.env` no se sube a git.
+El `.env` ya viene en el repo (es un proyecto de estudio) y solo tiene `DATABASE_URL` con la contraseña de prueba `gamecritic`, puerto 5432. No hay que tocarlo. `.env.example` es una copia por si lo borras.
 
 ### Alternativas: PostgreSQL instalado o Docker
 
@@ -80,7 +79,7 @@ Cada uno tiene su propia base de datos local; lo que se comparte por git es el e
 - **Al bajar cambios** (`git pull`): ejecuta `npm install` si cambió `package.json` y `npx prisma migrate dev` si hay migraciones nuevas. Así tu base de datos queda igual que la del otro.
 - **Si cambias el esquema:** edita `prisma/schema.prisma` y ejecuta `npx prisma migrate dev --name que_has_cambiado`. Sube la carpeta nueva de `prisma/migrations/` junto con el esquema. No uses `npm run db:push` para cambios que vayas a compartir, porque no crea migración.
 - **Si algo se lía** con la base de datos local (con `npm run db:local` puedes además borrar la carpeta `.pgdata/` y empezar de cero): `npm run db:reset` la borra, aplica todas las migraciones y vuelve a cargar los datos de ejemplo.
-- **Lo que no se comparte:** el `.env`, las imágenes subidas desde la web (`uploads/`) y los datos creados a mano. Lo que queráis tener los dos va en `prisma/seed.ts` (y sus imágenes en `public/covers/` o `public/avatars/`).
+- **Lo que no se comparte:** los datos creados a mano en la base de datos de cada uno. Lo que queráis tener los dos va en `prisma/seed.ts` (y sus imágenes en `public/covers/` o `public/avatars/`).
 
 ## Panel de administración
 

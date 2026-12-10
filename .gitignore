@@ -1,8 +1,8 @@
+# Proyecto de estudio: se sube todo, incluido .env (solo tiene la contraseña de prueba
+# de la base de datos local). Solo se deja fuera lo que se regenera solo y pesa mucho:
+# dependencias (npm install), compilación de Next.js (npm run dev / build),
+# datos de npm run db:local y caché de TypeScript.
 node_modules/
 .next/
-next-env.d.ts
-*.tsbuildinfo
-.env
-uploads/*
-!uploads/.gitkeep
 .pgdata/
+*.tsbuildinfo
