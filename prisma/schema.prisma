@@ -1,0 +1,216 @@
+// Modelo de datos de GameCritic sobre PostgreSQL.
+// Pensado para crecer: índices para cada consulta frecuente, búsqueda de texto con
+// índices trigram (pg_trgm) y contadores desnormalizados para no recalcular en cada visita.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm]
+}
+
+// ─── Usuarios ────────────────────────────────────────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique @db.VarChar(20) // siempre en minúsculas
+  email        String   @unique @db.VarChar(254) // siempre en minúsculas
+  passwordHash String   @db.VarChar(100)
+  firstName    String   @db.VarChar(50)
+  lastName     String   @db.VarChar(80)
+  // Guardamos la fecha de nacimiento y calculamos la edad, así no se queda desfasada.
+  birthDate    DateTime @db.Date
+  avatarUrl    String?  @db.VarChar(500)
+  bio          String?  @db.VarChar(300)
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions    Session[]
+  library     UserGame[]
+  favorites   Favorite[]
+  reviews     Review[]
+  reviewLikes ReviewLike[]
+  followers   Follow[]     @relation("following") // quienes me siguen
+  following   Follow[]     @relation("follower") // a quienes sigo
+
+  // Búsqueda de usuarios por fragmentos de texto (ILIKE '%...%') sin recorrer la tabla.
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
+  @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_firstName_trgm_idx")
+  @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_lastName_trgm_idx")
+}
+
+model Session {
+  id        String   @id // token aleatorio guardado en una cookie httpOnly
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt]) // para borrar sesiones caducadas
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId, createdAt])
+}
+
+// ─── Juegos ──────────────────────────────────────────────────────────────────
+
+model Company {
+  id   String @id @default(cuid())
+  name String @unique @db.VarChar(120)
+
+  developed Game[] @relation("developer")
+  published Game[] @relation("publisher")
+}
+
+model Genre {
+  id    String      @id @default(cuid())
+  name  String      @unique @db.VarChar(60)
+  slug  String      @unique @db.VarChar(60)
+  games GameGenre[]
+}
+
+model Game {
+  id          String    @id @default(cuid())
+  slug        String    @unique @db.VarChar(160)
+  title       String    @db.VarChar(150)
+  description String    @db.Text
+  coverUrl    String?   @db.VarChar(500)
+  releaseDate DateTime? @db.Date
+  developerId String?
+  publisherId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Campos autocalculados a partir de la actividad de los usuarios.
+  // Se recalculan cada vez que alguien cambia su estado/nota con el juego
+  // (ver src/lib/game-stats.ts). Se guardan para poder ordenar y filtrar rápido.
+  ratingAvg          Float? // nota media (1–10, es decir 0,5–5 estrellas)
+  ratingCount        Int    @default(0)
+  avgCompletionHours Float? // horas medias para pasárselo
+  playerCount        Int    @default(0) // usuarios que lo han empezado
+  completionRate     Float? // % de jugadores que lo terminan
+  abandonRate        Float? // % de jugadores que lo abandonan
+  platinumRate       Float? // % de jugadores con el platino / 100 %
+  favoriteCount      Int    @default(0)
+  backlogCount       Int    @default(0) // usuarios que lo tienen pendiente
+
+  developer Company?    @relation("developer", fields: [developerId], references: [id])
+  publisher Company?    @relation("publisher", fields: [publisherId], references: [id])
+  genres    GameGenre[]
+  entries   UserGame[]
+  favorites Favorite[]
+  reviews   Review[]
+
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Game_title_trgm_idx")
+  @@index([title])
+  @@index([playerCount(sort: Desc)])
+  @@index([ratingAvg(sort: Desc)])
+  @@index([releaseDate(sort: Desc)])
+  @@index([developerId])
+  @@index([publisherId])
+}
+
+model GameGenre {
+  gameId  String
+  genreId String
+
+  game  Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, genreId])
+  @@index([genreId])
+}
+
+// ─── Actividad de los usuarios ───────────────────────────────────────────────
+
+enum PlayStatus {
+  BACKLOG // pendiente de jugar
+  PLAYING // jugando
+  COMPLETED // terminado
+  ABANDONED // abandonado
+}
+
+// Relación de un usuario con un juego: su "ficha" personal.
+model UserGame {
+  userId          String
+  gameId          String
+  status          PlayStatus
+  rating          Int? // 1–10 (medias estrellas)
+  hoursToComplete Float? // solo tiene sentido si status = COMPLETED
+  platinum        Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameId])
+  @@index([gameId, status])
+  @@index([userId, status, updatedAt(sort: Desc)]) // listas del perfil
+}
+
+model Favorite {
+  userId    String
+  gameId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gameId])
+  @@index([gameId])
+  @@index([userId, createdAt])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  gameId    String
+  body      String   @db.Text
+  spoilers  Boolean  @default(false)
+  likeCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game  Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  likes ReviewLike[]
+
+  @@unique([userId, gameId]) // una reseña por usuario y juego (se puede editar)
+  @@index([gameId, createdAt(sort: Desc)])
+  @@index([gameId, likeCount(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model ReviewLike {
+  userId    String
+  reviewId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@id([userId, reviewId])
+  @@index([reviewId])
+}
