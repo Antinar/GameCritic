@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { FollowButton } from "@/components/FollowButton";
 import { GameGrid } from "@/components/GameCard";
+import { UserName } from "@/components/UserName";
 
 const STATUS_LABEL: Record<string, string> = { PLAYING: "Jugando", COMPLETED: "Terminado", ABANDONED: "Abandonado" };
 
@@ -19,7 +20,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
       <section className="profile-head">
         <Avatar user={p} size={96} />
         <div>
-          <h1>{p.username}</h1>
+          <UserName user={p} as="h1" />
           <p className="muted">{p.firstName} {p.lastName} · {p.age} años</p>
           {p.bio && <p>{p.bio}</p>}
           <p className="counts">

@@ -4,6 +4,7 @@ import { searchGames, searchUsers, type GameSort } from "@/lib/queries";
 import { Avatar } from "@/components/Avatar";
 import { GameGrid } from "@/components/GameCard";
 import { Pagination } from "@/components/Pagination";
+import { UserName } from "@/components/UserName";
 
 type SP = Promise<{ q?: string; genre?: string; sort?: GameSort; page?: string }>;
 
@@ -42,7 +43,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
               <li key={u.id}>
                 <Link href={`/u/${u.username}`} className="user-row">
                   <Avatar user={u} size={40} />
-                  <span><b>{u.username}</b> <span className="muted">{u.firstName} {u.lastName}</span></span>
+                  <span className="user-row-name"><UserName user={u} /> <span className="muted">{u.firstName} {u.lastName}</span></span>
                   <span className="muted small">{u._count.followers} seguidores</span>
                 </Link>
               </li>

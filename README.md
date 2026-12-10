@@ -68,7 +68,9 @@ Si prefieres un PostgreSQL normal en lugar de `npm run db:local`, crea el usuari
   ```
 - **Docker (los dos):** `docker compose up -d`.
 
-Usuarios de ejemplo: `ana_gamer`, `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
+Usuarios de ejemplo: `ana_gamer` (suscrita a TRUE GAMER), `dani_rpg`, `lucia` y `pablo_speed`, con contraseña `password123`. Administrador: `admin` / `admin1234`.
+
+Si ya tenías la base de datos de antes, al bajar este cambio ejecuta `npm install` y `npx prisma migrate dev` (hay una migración nueva para TRUE GAMER).
 
 Otros comandos: `npm test`, `npm run lint` (comprobación de tipos), `npm run db:studio` (ver la base de datos), `npm run db:seed` (volver a los datos de ejemplo).
 
@@ -81,6 +83,45 @@ Cada uno tiene su propia base de datos local; lo que se comparte por git es el e
 - **Si algo se lía** con la base de datos local (con `npm run db:local` puedes además borrar la carpeta `.pgdata/` y empezar de cero): `npm run db:reset` la borra, aplica todas las migraciones y vuelve a cargar los datos de ejemplo.
 - **Lo que no se comparte:** los datos creados a mano en la base de datos de cada uno. Lo que queráis tener los dos va en `prisma/seed.ts` (y sus imágenes en `public/covers/` o `public/avatars/`).
 
+## Suscripción TRUE GAMER
+
+Suscripción mensual (2,99 € por defecto) en `/true-gamer` (botón **TRUE GAMER** arriba). Quien está suscrito:
+
+- sale **primero en las reseñas** de cada juego (y antes en la búsqueda de usuarios),
+- tiene el **nombre en dorado** con el subtítulo **TRUE GAMER** en reseñas, perfil, búsqueda y barra de arriba.
+
+Desde la misma página se cancela. Hay dos modos de pago:
+
+### Sin Stripe (por defecto): pago simulado
+
+Si `STRIPE_SECRET_KEY` no está en `.env`, el botón lleva a una pasarela simulada dentro de la app. No se cobra nada:
+
+- `4242 4242 4242 4242`, cualquier fecha futura (`12/30`) y cualquier CVC: pago aceptado.
+- `4000 0000 0000 0002`: tarjeta rechazada.
+
+Cancelar quita la suscripción al momento.
+
+### Con Stripe en modo test
+
+1. Crea una cuenta en [stripe.com](https://dashboard.stripe.com/register) (no hace falta activarla) y, con el interruptor **Modo de prueba** activado, copia la clave secreta `sk_test_...` de *Desarrolladores → Claves de API*.
+2. Añádela a `.env` (**solo claves de test; nunca subas claves reales al repo**):
+   ```bash
+   STRIPE_SECRET_KEY="sk_test_..."
+   ```
+3. Para recibir renovaciones y cancelaciones en local, instala la [CLI de Stripe](https://docs.stripe.com/stripe-cli) y en otra terminal:
+   ```bash
+   stripe login
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
+   Copia el `whsec_...` que muestra a `STRIPE_WEBHOOK_SECRET` en `.env` y reinicia `npm run dev`.
+4. Suscríbete en `/true-gamer`: te lleva a Stripe Checkout. Paga con `4242 4242 4242 4242`, fecha futura, cualquier CVC y código postal. Al volver ya eres TRUE GAMER (se confirma al volver aunque el webhook no esté escuchando).
+
+Al cancelar con Stripe, la suscripción sigue activa hasta el final del mes pagado (se puede deshacer con **Seguir suscrito**). Las pruebas se ven en el panel de Stripe, en *Clientes* y *Suscripciones*.
+
+Variables opcionales: `STRIPE_PRICE_ID` (usar un precio creado en el panel de Stripe en lugar del de la app), `TRUE_GAMER_PRICE_CENTS` (precio en céntimos, por defecto `299`) y `APP_URL` (URL pública a la que vuelve Stripe; si no, se deduce de la petición).
+
+En producción, crea el webhook en el panel de Stripe apuntando a `https://tu-dominio/api/stripe/webhook` con los eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` y `customer.subscription.deleted`.
+
 ## Panel de administración
 
 En `/admin` (aparece el botón **Admin** arriba si tu usuario es administrador):
@@ -88,7 +129,8 @@ En `/admin` (aparece el botón **Admin** arriba si tu usuario es administrador):
 - **Juegos:** buscar, añadir, editar y borrar. La portada se sube desde el formulario (JPG, PNG o WebP, máx. 5 MB) o se indica con una URL. Las desarrolladoras y publishers se crean solas al escribirlas.
 - **Géneros:** añadir, renombrar y borrar.
 - **Compañías:** renombrar y borrar las que no tienen juegos.
-- **Usuarios:** buscar, hacer o quitar administrador y borrar cuentas (se recalculan las estadísticas de los juegos afectados).
+- **Usuarios:** buscar, hacer o quitar administrador, regalar o quitar TRUE GAMER (filtro *Solo TRUE GAMER*) y borrar cuentas (se recalculan las estadísticas de los juegos afectados). Quitar TRUE GAMER aquí a alguien que paga con Stripe no cancela su cobro: eso lo hace él desde `/true-gamer` o tú desde el panel de Stripe.
+- **Resumen:** incluye cuántos usuarios son TRUE GAMER.
 
 Para hacer administrador a un usuario desde la terminal: `npm run make-admin -- nombre_usuario` (con `--quitar` al final se lo quita).
 
@@ -108,7 +150,7 @@ Para un cambio puntual sin tocar el seed: `npm run db:studio` abre la base de da
 
 | Tabla | Qué guarda |
 |---|---|
-| `User` | nombre, apellidos, fecha de nacimiento (la edad se calcula), usuario, email, hash de la contraseña, foto de perfil, bio |
+| `User` | nombre, apellidos, fecha de nacimiento (la edad se calcula), usuario, email, hash de la contraseña, foto de perfil, bio y suscripción TRUE GAMER (`trueGamer`, desde cuándo, fecha de fin si está cancelada e ids de cliente y suscripción de Stripe) |
 | `Game` | título, descripción, portada, fecha de salida, desarrolladora, publisher y los **campos autocalculados** |
 | `Genre` / `GameGenre` | géneros (un juego puede tener varios) |
 | `Company` | desarrolladoras y publishers |
@@ -144,6 +186,7 @@ Se recalculan cada vez que un usuario cambia su ficha (`src/lib/game-stats.ts`) 
 | `GET /api/users?q=` · `GET /api/users/:username` | buscar usuarios · perfil (favoritos, pendientes, jugados, reseñas) |
 | `POST / DELETE /api/users/:username/follow` | seguir / dejar de seguir |
 | `PATCH /api/me` · `POST /api/me/avatar` | editar perfil · subir foto (JPG/PNG/WebP, máx. 2 MB) |
+| `POST /api/stripe/webhook` | avisos de Stripe (pagos, renovaciones, cancelaciones); comprueba la firma con `STRIPE_WEBHOOK_SECRET` |
 
 ## Preparado para crecer
 

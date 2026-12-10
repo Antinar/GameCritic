@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
 import { LogoutButton } from "@/components/LogoutButton";
+import { UserName } from "@/components/UserName";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,9 +28,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user ? (
                 <>
                   {user.role === "ADMIN" && <Link href="/admin" className="btn btn-ghost">Admin</Link>}
+                  {!user.trueGamer && <Link href="/true-gamer" className="btn btn-gold-ghost">TRUE GAMER</Link>}
                   <Link href={`/u/${user.username}`} className="nav-user">
                     <Avatar user={user} size={28} />
-                    <span>{user.username}</span>
+                    <UserName user={user} as="span" />
                   </Link>
                   <LogoutButton />
                 </>
